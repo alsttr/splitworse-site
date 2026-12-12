@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add me on SplitWorse</title>
+<meta name="description" content="Open this in SplitWorse to add a friend.">
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#FBFAF8;--panel:#FFFFFF;--ink:#16181C;--muted:#5C6370;--line:#E4E2DC;
+      --mint:#148A5E;--apricot:#A55C14;--accent:#148A5E}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+      --bg:#101418;--panel:#171C22;--ink:#E8EAED;--muted:#939AA6;--line:#242B33;
+      --mint:#1EC785;--apricot:#F5B072;--accent:#1EC785}}
+:root[data-theme="dark"]{--bg:#101418;--panel:#171C22;--ink:#E8EAED;--muted:#939AA6;
+      --line:#242B33;--mint:#1EC785;--apricot:#F5B072;--accent:#1EC785}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+     font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;
+     -webkit-font-smoothing:antialiased}
+.wrap{max-width:460px;margin:0 auto;padding:52px 16px 72px;text-align:center}
+.mk{display:block;margin:0 auto 20px}
+.brand{font-size:19px;font-weight:700;letter-spacing:-.3px;margin-bottom:34px}
+h1{font-size:27px;line-height:1.22;letter-spacing:-.6px;margin:0 0 10px;text-wrap:balance}
+.handle{color:var(--mint);font-weight:700}
+.lede{font-size:16px;color:var(--muted);line-height:1.6;margin:0 0 30px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+      padding:22px 20px;text-align:left}
+.btn{display:block;text-decoration:none;text-align:center;font-weight:700;
+     font-size:15.5px;border-radius:12px;padding:14px 18px;margin:0 0 10px;
+     border:1px solid transparent}
+.btn.primary{background:var(--mint);color:#fff}
+.btn.ghost{background:transparent;color:var(--accent);border-color:var(--line)}
+.btn:last-child{margin-bottom:0}
+.hint{font-size:13px;color:var(--muted);line-height:1.55;margin:16px 0 0}
+footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
+       color:var(--muted);font-size:13px}
+a{color:var(--accent)}
+</style></head>
+<body><div class="wrap">
+
+<svg class="mk" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="52" height="52"><g transform="rotate(45 50 50)"><path d="M 44.5 16.6986 A 22 22 0 0 0 44.5 59.3014 Z" fill="#F5B072" stroke="#F5B072" stroke-width="6" stroke-linejoin="round"/><path d="M 55.5 32.5884 A 26 26 0 0 1 55.5 83.4116 Z" fill="#1EC785" stroke="#1EC785" stroke-width="6" stroke-linejoin="round"/></g></svg>
+<div class="brand">SplitWorse</div>
+
+<h1 id="title">Someone wants to split bills with you</h1>
+<p class="lede" id="lede">Open this in SplitWorse to add them as a friend.</p>
+
+<div class="card">
+  <a class="btn primary" id="open" href="#">Open in SplitWorse</a>
+  <a class="btn ghost" id="ios" href="https://apps.apple.com/app/id6802652545">Get it for iPhone</a>
+  <a class="btn ghost" id="android" href="https://play.google.com/store/apps/details?id=com.alsttr.splitworse">Get it for Android</a>
+  <p class="hint" id="hint">Already have the app? &ldquo;Open in SplitWorse&rdquo; takes you
+  straight to the confirmation. Nobody is added until you tap Add friend in the app, and
+  this link stops working after about two days.</p>
+</div>
+
+<footer>SplitWorse &middot; <a href="https://alsttr.github.io/splitworse-site/">Support</a>
+&middot; <a href="https://alsttr.github.io/splitworse-site/privacy.html">Privacy</a></footer>
+
+</div>
+<script>
+(function () {
+  "use strict";
+
+  var APP_SCHEME = "com.alsttr.splitworse";
+  var APP_HOST   = "add-friend";
+  var PKG        = "com.alsttr.splitworse";
+  var IOS_STORE  = "https://apps.apple.com/app/id6802652545";
+  var PLAY_STORE = "https://play.google.com/store/apps/details?id=" + PKG;
+
+  // The token is a bearer string, so it is only ever passed straight through
+  // -- never parsed, never shortened, never guessed at. Anything that is not
+  // the right shape is discarded whole rather than cleaned up: a half-valid
+  // token is not a token, and must not be echoed into the page or handed to
+  // the app. The database is what actually decides whether it is live.
+  function param(name, re) {
+    var m = new RegExp("[?&]" + name + "=([^&#]*)").exec(window.location.search);
+    if (!m) { return null; }
+    var raw;
+    try { raw = decodeURIComponent(m[1] || ""); } catch (e) { return null; }
+    raw = raw.trim();
+    return re.test(raw) ? raw : null;
+  }
+
+  // Wider than the 22 characters tokens are today, matching the app, so that
+  // changing the token's length never invalidates links already sent.
+  var t = param("t", /^[A-Za-z0-9_-]{16,64}$/);
+  // Cosmetic only: it lets this page say who is inviting you instead of
+  // "someone". The APP ignores it entirely and resolves the name from the
+  // token through the server, so editing this in the address bar can mislead
+  // this page and cannot mislead the app.
+  var n = param("n", /^[^\u0000-\u001f<>]{1,24}$/);
+
+  var ua = navigator.userAgent || "";
+  var isAndroid = /android/i.test(ua);
+  // iPadOS 13+ reports itself as a Mac, so a touch-capable "Mac" is an iPad.
+  var isIOS = /iphone|ipod|ipad/i.test(ua) ||
+              (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+
+  var elTitle = document.getElementById("title");
+  var elLede  = document.getElementById("lede");
+  var elHint  = document.getElementById("hint");
+  var elOpen  = document.getElementById("open");
+  var elIOS   = document.getElementById("ios");
+  var elAnd   = document.getElementById("android");
+
+  if (!t) {
+    // A link with no usable token still has to say something true rather
+    // than a dead "Open in SplitWorse" that cannot work. It is also what an
+    // EXPIRED link looks like from here -- this page cannot tell, because
+    // only the database knows -- so the wording covers both.
+    elTitle.textContent = "This invite link will not work";
+    elLede.textContent = "It may have expired, or been cut short on the way. " +
+                         "Ask your friend to share a new one from Friends \u2192 " +
+                         "Add Friend. You can still install the app below.";
+    elOpen.parentNode.removeChild(elOpen);
+    elHint.textContent = "Invite links are refreshed each day and stop " +
+                         "working after about two. Once you both have the " +
+                         "app you can also add each other by @username.";
+  } else {
+    // textContent, never innerHTML: both values come off the address bar.
+    elTitle.textContent = n ? ("Add " + n + " on SplitWorse")
+                            : "Someone wants to split bills with you";
+    elLede.textContent  = (n ? n : "They") + " shared a link so you can add " +
+                          "each other and split bills without the awkward " +
+                          "money conversations.";
+  }
+
+  var appUrl = APP_SCHEME + "://" + APP_HOST + "?t=" + encodeURIComponent(t || "");
+
+  // Android: an intent:// URI opens the app with no chooser, and Chrome
+  // itself sends anyone without it to the Play listing. One hop, no timers,
+  // and no wrong guess about whether the app is installed.
+  var androidUrl = "intent://" + APP_HOST + "?t=" + encodeURIComponent(t || "") +
+                   "#Intent;scheme=" + APP_SCHEME +
+                   ";package=" + PKG +
+                   ";S.browser_fallback_url=" + encodeURIComponent(PLAY_STORE) +
+                   ";end";
+
+  if (t) { elOpen.setAttribute("href", isAndroid ? androidUrl : appUrl); }
+
+  // Lead with the store the visitor can actually use. The other one stays,
+  // because this is a user-agent guess and people forward links.
+  if (isAndroid) { elIOS.parentNode.insertBefore(elAnd, elIOS); }
+
+  if (!t) { return; }
+
+  // iOS has no equivalent of intent://, so the app is tried and the store is
+  // a timer. The timer is cancelled the moment the page is hidden -- which
+  // is what happens when the app DOES open -- so an installed app never
+  // comes back to the App Store behind itself.
+  var bounced = false;
+  function cancel() { bounced = true; }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { cancel(); }
+  });
+  window.addEventListener("pagehide", cancel);
+  window.addEventListener("blur", cancel);
+
+  if (isAndroid) {
+    window.location.replace(androidUrl);
+    return;
+  }
+
+  if (isIOS) {
+    // Chrome and Firefox on iOS suppress scheme navigation that is not from a
+    // gesture, and in-app browsers (Instagram, WhatsApp) block it outright.
+    // In those the auto-attempt simply does nothing and the button is there,
+    // which is why the button is never hidden.
+    window.location.href = appUrl;
+    setTimeout(function () {
+      if (!bounced) { window.location.replace(IOS_STORE); }
+    }, 1500);
+    return;
+  }
+
+  // Desktop: no auto-anything. There is no app to open, so the page just
+  // explains itself and offers both stores.
+  elOpen.parentNode.removeChild(elOpen);
+  elHint.textContent = "Open this link on your phone to add them. SplitWorse " +
+                       "is an iPhone and Android app.";
+})();
+</script>
+</body></html>
